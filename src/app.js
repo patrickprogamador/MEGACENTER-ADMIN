@@ -131,7 +131,22 @@ async function apiFetch(url, options = {}) {
 function setSidebarOpen(open) {
   els.sidebar.classList.toggle('is-open', open);
   els.sidebarBackdrop.hidden = !open;
+  document.body.classList.toggle('sidebar-open', open);
 }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (els.sidebar.classList.contains('is-open')) setSidebarOpen(false);
+    else if (!els.confirmModal.hidden) {
+      els.confirmModal.hidden = true;
+      state.pendingConfirm = null;
+    } else if (!els.productModal.hidden) {
+      els.productModal.hidden = true;
+    } else if (!els.passwordModal.hidden) {
+      els.passwordModal.hidden = true;
+    }
+  }
+});
 
 function switchTab(tabName) {
   document.querySelectorAll('.nav-item').forEach((btn) => {
