@@ -5,5 +5,5 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "megacenter-db"
-database_id = "REPLACE_ON_DEPLOY"
+database_id = "665d6ba7-2529-4c07-b61d-efc16c753dd2"
 migrations_dir = "migrations"
