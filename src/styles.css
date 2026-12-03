@@ -44,8 +44,26 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-button, input, select, textarea { font-family: inherit; font-size: 0.95rem; }
+button, input, select, textarea { font-family: inherit; font-size: 1rem; touch-action: manipulation; }
 button { cursor: pointer; }
+
+.password-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.password-wrap input { flex: 1; min-width: 0; }
+.password-toggle {
+  padding: 0 14px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ink-black);
+  background: var(--bg-white);
+  color: var(--ink-black);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
 
 .brand-bubble {
   border-radius: 999px;
@@ -57,6 +75,7 @@ button { cursor: pointer; }
 /* Login */
 .login-screen {
   min-height: 100dvh;
+  overflow-y: auto;
   display: grid;
   place-items: center;
   padding: 24px;
@@ -458,12 +477,24 @@ button { cursor: pointer; }
     bottom: 0;
     width: 270px;
     z-index: 50;
+    visibility: hidden;
+    pointer-events: none;
     transform: translateX(-105%);
-    transition: transform 0.25s ease;
+    transition: transform 0.25s ease, visibility 0.25s ease;
   }
-  .sidebar.is-open { transform: translateX(0); }
+  .sidebar.is-open {
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+  .topbar { padding: 0 14px; }
   .workspace { padding: 18px; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .product-row { grid-template-columns: 56px 1fr; }
   .compact-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+@media (max-width: 520px) {
+  .session-pill { display: none; }
+  .login-panel { padding: 24px 18px; }
 }

@@ -21,6 +21,8 @@ const els = {
   loginForm: document.getElementById('loginForm'),
   loginEmail: document.getElementById('loginEmail'),
   loginPassword: document.getElementById('loginPassword'),
+  togglePasswordBtn: document.getElementById('togglePasswordBtn'),
+  loginSubmit: document.getElementById('loginSubmit'),
   loginError: document.getElementById('loginError'),
   turnstileContainer: document.getElementById('turnstileContainer'),
   sessionUser: document.getElementById('sessionUser'),
@@ -599,9 +601,23 @@ async function bootstrap() {
   }
 }
 
+if (els.togglePasswordBtn) {
+  els.togglePasswordBtn.addEventListener('click', () => {
+    const show = els.loginPassword.type === 'password';
+    els.loginPassword.type = show ? 'text' : 'password';
+    els.togglePasswordBtn.textContent = show ? 'Ocultar' : 'Mostrar';
+    els.togglePasswordBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+  });
+}
+
 els.loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (els.loginSubmit.disabled) return;
   els.loginError.hidden = true;
+  els.loginSubmit.disabled = true;
+  els.loginSubmit.textContent = 'Entrando...';
+
+  let loggedIn = false;
   try {
     const data = await apiFetch('/api/auth/login', {
       method: 'POST',
@@ -611,19 +627,36 @@ els.loginForm.addEventListener('submit', async (e) => {
         turnstileToken: state.turnstileToken || undefined
       })
     });
+    loggedIn = true;
     state.csrfToken = data.csrfToken;
     state.email = data.user.email;
     els.sessionUser.textContent = state.email;
     els.loginPassword.value = '';
+    els.loginPassword.type = 'password';
+    if (els.togglePasswordBtn) {
+      els.togglePasswordBtn.textContent = 'Mostrar';
+      els.togglePasswordBtn.setAttribute('aria-pressed', 'false');
+    }
     els.loginView.hidden = true;
     els.appShell.hidden = false;
-    await loadAllData();
   } catch (err) {
-    els.loginError.textContent = err.message;
+    els.loginError.textContent = err.message || 'Falha ao tentar entrar.';
     els.loginError.hidden = false;
+    els.loginError.scrollIntoView({ block: 'nearest' });
     if (window.turnstile && state.turnstileSiteKey) {
       window.turnstile.reset();
       state.turnstileToken = '';
+    }
+  } finally {
+    els.loginSubmit.disabled = false;
+    els.loginSubmit.textContent = 'Entrar no painel';
+  }
+
+  if (loggedIn) {
+    try {
+      await loadAllData();
+    } catch (err) {
+      showToast(err.message || 'Erro ao carregar dados do painel.');
     }
   }
 });
