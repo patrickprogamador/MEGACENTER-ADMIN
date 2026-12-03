@@ -298,11 +298,18 @@ function renderProductsByCategory() {
       row.className = 'product-row';
 
       if (prod.photos.length) {
+        const link = document.createElement('a');
+        link.href = `/api/admin/photos/${prod.photos[0].id}`;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.className = 'product-thumb-link';
+        link.setAttribute('aria-label', `Abrir foto original de ${prod.name} em nova aba`);
         const img = document.createElement('img');
         img.src = `/api/admin/photos/${prod.photos[0].id}`;
         img.alt = prod.photos[0].altText;
         img.className = 'product-thumb';
-        row.appendChild(img);
+        link.appendChild(img);
+        row.appendChild(link);
       } else {
         const ph = document.createElement('div');
         ph.className = 'product-thumb-empty';
@@ -422,9 +429,17 @@ function renderPhotosWorkspace() {
     const card = document.createElement('div');
     card.className = 'photo-card';
 
+    const mediaLink = document.createElement('a');
+    mediaLink.href = `/api/admin/photos/${ph.id}`;
+    mediaLink.target = '_blank';
+    mediaLink.rel = 'noopener';
+    mediaLink.className = 'photo-card-media';
+    mediaLink.setAttribute('aria-label', 'Abrir foto original em nova aba');
+
     const img = document.createElement('img');
     img.src = `/api/admin/photos/${ph.id}`;
     img.alt = ph.altText;
+    mediaLink.appendChild(img);
 
     const body = document.createElement('div');
     body.className = 'photo-card-body';
@@ -467,7 +482,7 @@ function renderPhotosWorkspace() {
 
     actions.append(up, down, del);
     body.append(info, altP, actions);
-    card.append(img, body);
+    card.append(mediaLink, body);
     els.productPhotosGrid.appendChild(card);
   });
 }
