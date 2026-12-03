@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel Admin — Mega Center</title>
+  <link rel="icon" type="image/webp" href="/assets/img/logo-megacenter-192.webp">
+  <link rel="preload" href="/assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/inter-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div id="loginView" class="login-screen" hidden>
+    <div class="login-panel">
+      <div class="login-brand">
+        <img src="/assets/img/logo-megacenter-192.webp" alt="Logo Mega Center" width="64" height="64" class="brand-bubble">
+        <div>
+          <p class="eyebrow">PAINEL ADMINISTRATIVO</p>
+          <h1>Mega Center</h1>
+        </div>
+      </div>
+
+      <form id="loginForm" class="stack-form" novalidate>
+        <label class="field">
+          <span>E-mail</span>
+          <input type="email" id="loginEmail" name="email" autocomplete="username" required placeholder="dono@megacenter.com.br">
+        </label>
+
+        <label class="field">
+          <span>Senha</span>
+          <input type="password" id="loginPassword" name="password" autocomplete="current-password" required>
+        </label>
+
+        <div id="turnstileContainer" class="turnstile-box" hidden></div>
+
+        <p id="loginError" class="form-alert is-error" role="alert" hidden></p>
+
+        <button type="submit" id="loginSubmit" class="btn btn-primary btn-full">
+          Entrar no painel
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="appShell" class="admin-shell" hidden>
+    <aside id="sidebar" class="sidebar" aria-label="Menu administrativo">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <img src="/assets/img/logo-megacenter-192.webp" alt="Logo Mega Center" width="44" height="44" class="brand-bubble">
+          <div>
+            <strong>Mega Center</strong>
+            <span>Painel da loja</span>
+          </div>
+        </div>
+        <button type="button" id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Fechar menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button type="button" class="nav-item is-active" data-tab="pecas">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z"/></svg>
+          <span>Peças</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="categorias">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Categorias</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="fotos">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span>Fotos</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="frete">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          <span>Frete e origem</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="backups">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Backups</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="auditoria">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Auditoria</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="openPasswordModalBtn" class="btn btn-outline btn-full">Alterar senha</button>
+      </div>
+    </aside>
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Abrir menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h2 id="pageTitle" class="topbar-title">Peças</h2>
+        </div>
+
+        <div class="topbar-right">
+          <span id="sessionUser" class="session-pill"></span>
+          <button type="button" id="logoutBtn" class="btn btn-outline btn-sm">Sair</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+        <!-- TAB: PEÇAS -->
+        <section id="tab-pecas" class="tab-panel">
+          <div class="panel-head">
+            <div>
+              <h3>Catálogo por categoria</h3>
+              <p class="panel-sub">Cada categoria forma um bloco próprio. Subir e descer movem a peça apenas dentro da sua categoria.</p>
+            </div>
+            <button type="button" id="newProductBtn" class="btn btn-primary">Nova peça</button>
+          </div>
+          <div id="productsByCategory" class="category-blocks"></div>
+        </section>
+
+        <!-- TAB: CATEGORIAS -->
+        <section id="tab-categorias" class="tab-panel" hidden>
+          <div class="panel-head">
+            <div>
+              <h3>Categorias</h3>
+              <p class="panel-sub">Crie, renomeie ou reordene as faixas que aparecem no catálogo público.</p>
+            </div>
+          </div>
+          <form id="categoryForm" class="inline-form">
+            <input type="text" id="categoryNameInput" placeholder="Ex.: Vestidos, Masculino, Casa" required maxlength="60">
+            <button type="submit" class="btn btn-primary">Adicionar categoria</button>
+          </form>
+          <div id="categoriesList" class="list-stack"></div>
+        </section>
+
+        <!-- TAB: FOTOS -->
+        <section id="tab-fotos" class="tab-panel" hidden>
+          <div class="panel-head">
+            <div>
+              <h3>Fotos em WebP</h3>
+              <p class="panel-sub">Aceita galeria do iPhone (HEIC/HEIF), mantém retrato, converte para WebP até 800 KB e remove dados EXIF.</p>
+            </div>
+          </div>
+
+          <div class="surface-box">
+            <form id="photoUploadForm" class="stack-form">
+              <div class="grid-2">
+                <label class="field">
+                  <span>Peça</span>
+                  <select id="photoProductSelect" required></select>
+                </label>
+                <label class="field">
+                  <span>Texto alternativo (obrigatório)</span>
+                  <input type="text" id="photoAltInput" required minlength="3" maxlength="200" placeholder="Ex.: Vestido midi amarelo frente única">
+                </label>
+              </div>
+              <label class="field">
+                <span>Arquivo de foto (até 15 MB)</span>
+                <input type="file" id="photoFileInput" accept="image/*" required>
+              </label>
+              <div id="photoUploadFeedback" class="form-alert" hidden></div>
+              <button type="submit" id="photoUploadBtn" class="btn btn-primary">Converter e enviar foto</button>
+            </form>
+          </div>
+
+          <div id="productPhotosGrid" class="photos-workspace"></div>
+        </section>
+
+        <!-- TAB: FRETE -->
+        <section id="tab-frete" class="tab-panel" hidden>
+          <div class="panel-head">
+            <div>
+              <h3>Frete e origem (Correios)</h3>
+              <p class="panel-sub">Configuração de envio utilizada pelo cálculo de PAC e SEDEX no catálogo.</p>
+            </div>
+          </div>
+          <form id="settingsForm" class="surface-box stack-form">
+            <label class="field">
+              <span>CEP de origem</span>
+              <input type="text" id="originCepInput" required maxlength="9" placeholder="35931-112">
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="shippingEnabledInput">
+              <span>Loja envia para outras cidades pelos Correios (PAC e SEDEX)</span>
+            </label>
+            <label class="field">
+              <span>Quantidade máxima por peça no pedido</span>
+              <input type="number" id="maxItemQtyInput" min="1" max="99" required>
+            </label>
+            <button type="submit" class="btn btn-primary">Salvar configurações</button>
+          </form>
+        </section>
+
+        <!-- TAB: BACKUPS -->
+        <section id="tab-backups" class="tab-panel" hidden>
+          <div class="panel-head">
+            <div>
+              <h3>Backups e restauração</h3>
+              <p class="panel-sub">Exporte todas as peças, categorias, configurações e fotos em WebP ou restaure de um arquivo salvo.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="surface-box">
+              <h4>Exportar backup completo</h4>
+              <p class="panel-sub">Baixa um arquivo JSON validado com catálogo e imagens.</p>
+              <button type="button" id="downloadBackupBtn" class="btn btn-primary">Baixar backup (.json)</button>
+            </div>
+            <div class="surface-box">
+              <h4>Restaurar backup</h4>
+              <p class="panel-sub">Substitui categorias, peças e fotos atuais pelos dados do arquivo.</p>
+              <form id="restoreBackupForm" class="stack-form">
+                <input type="file" id="restoreFileInput" accept="application/json,.json" required>
+                <button type="submit" class="btn btn-danger">Restaurar backup</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: AUDITORIA -->
+        <section id="tab-auditoria" class="tab-panel" hidden>
+          <div class="panel-head">
+            <div>
+              <h3>Registro de auditoria</h3>
+              <p class="panel-sub">Histórico das alterações realizadas no painel, sem dados sensíveis.</p>
+            </div>
+            <button type="button" id="refreshAuditBtn" class="btn btn-outline">Atualizar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Usuário</th>
+                  <th>Ação</th>
+                  <th>Resumo</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL PEÇA -->
+  <div id="productModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <div class="modal-head">
+        <h3 id="productModalTitle">Nova peça</h3>
+        <button type="button" id="closeProductModalBtn" class="icon-btn" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="productForm" class="stack-form">
+        <input type="hidden" id="prodIdInput">
+        <div class="grid-2">
+          <label class="field">
+            <span>Nome da peça</span>
+            <input type="text" id="prodNameInput" required maxlength="120">
+          </label>
+          <label class="field">
+            <span>Categoria</span>
+            <select id="prodCategoryInput" required></select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Descrição</span>
+          <textarea id="prodDescInput" rows="3" maxlength="1000"></textarea>
+        </label>
+
+        <div class="grid-3">
+          <label class="field">
+            <span>Preço (R$)</span>
+            <input type="text" id="prodPriceInput" required placeholder="89,90">
+          </label>
+          <label class="field">
+            <span>Peso (gramas, até 30000)</span>
+            <input type="number" id="prodWeightInput" min="1" max="30000" required value="300">
+          </label>
+          <label class="field">
+            <span>Qtd. máx. pedido</span>
+            <input type="number" id="prodMaxQtyInput" min="1" max="99" required value="10">
+          </label>
+        </div>
+
+        <div class="grid-3">
+          <label class="field">
+            <span>Comprimento (cm)</span>
+            <input type="number" id="prodLengthInput" min="1" max="105" required value="25">
+          </label>
+          <label class="field">
+            <span>Largura (cm)</span>
+            <input type="number" id="prodWidthInput" min="1" max="105" required value="20">
+          </label>
+          <label class="field">
+            <span>Altura (cm)</span>
+            <input type="number" id="prodHeightInput" min="1" max="105" required value="5">
+          </label>
+        </div>
+
+        <div class="field">
+          <span>Tamanhos (clique para ligar/desligar e marcar estoque)</span>
+          <div id="sizesEditor" class="sizes-editor"></div>
+          <div class="inline-form compact">
+            <input type="text" id="customSizeInput" placeholder="Outro tamanho (ex.: 40)" maxlength="16">
+            <button type="button" id="addCustomSizeBtn" class="btn btn-outline btn-sm">Adicionar</button>
+          </div>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="prodVisibleInput" checked>
+          <span>Peça visível no catálogo público</span>
+        </label>
+
+        <div class="modal-foot">
+          <button type="button" id="cancelProductModalBtn" class="btn btn-outline">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar peça</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAÇÃO -->
+  <div id="confirmModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h3 id="confirmTitle">Confirmar exclusão</h3>
+      <p id="confirmMessage" class="panel-sub"></p>
+      <div class="modal-foot">
+        <button type="button" id="confirmCancelBtn" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-danger">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SENHA -->
+  <div id="passwordModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+      <div class="modal-head">
+        <h3 id="passwordModalTitle">Alterar senha</h3>
+        <button type="button" id="closePasswordModalBtn" class="icon-btn" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="passwordForm" class="stack-form">
+        <label class="field">
+          <span>Senha atual</span>
+          <input type="password" id="currentPasswordInput" required autocomplete="current-password">
+        </label>
+        <label class="field">
+          <span>Nova senha (mín. 10 caracteres)</span>
+          <input type="password" id="newPasswordInput" required minlength="10" autocomplete="new-password">
+        </label>
+        <div class="modal-foot">
+          <button type="button" id="cancelPasswordModalBtn" class="btn btn-outline">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Atualizar senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

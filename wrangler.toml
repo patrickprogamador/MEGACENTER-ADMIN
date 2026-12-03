@@ -1,0 +1,9 @@
+name = "megacenter-admin"
+compatibility_date = "2025-05-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "megacenter-db"
+database_id = "REPLACE_ON_DEPLOY"
+migrations_dir = "migrations"
