@@ -805,18 +805,27 @@ els.photoUploadForm.addEventListener('submit', async (e) => {
     const form = new FormData();
     form.append('productId', productId);
     form.append('altText', altText);
-    form.append('file', processed.blob, processed.fileName);
+    form.append(
+      'file',
+      new File([processed.blob], processed.fileName, { type: processed.blob.type }),
+      processed.fileName
+    );
 
     const result = await apiFetch('/api/admin/photos', { method: 'POST', body: form });
     els.photoUploadFeedback.className = 'form-alert is-ok';
-    els.photoUploadFeedback.textContent = `${result.photo.width} × ${result.photo.height} · ${result.photo.sizeKb} KB · ${processed.format}`;
+    els.photoUploadFeedback.textContent = `${result.photo.width} × ${result.photo.height} · ${result.photo.sizeKb} KB · ${result.photo.ext || processed.ext}`;
     els.photoUploadFeedback.hidden = false;
     els.photoFileInput.value = '';
     els.photoAltInput.value = '';
     await loadAllData();
   } catch (err) {
     els.photoUploadFeedback.className = 'form-alert is-error';
-    els.photoUploadFeedback.textContent = err.message;
+    if (err.data?.error === 'formato_nao_suportado') {
+      const detected = err.data.detectado || 'desconhecido';
+      els.photoUploadFeedback.textContent = `Formato não suportado (${detected}): nada de imagem detectado no arquivo. Envie JPG, PNG ou WebP.`;
+    } else {
+      els.photoUploadFeedback.textContent = err.message;
+    }
     els.photoUploadFeedback.hidden = false;
   } finally {
     els.photoUploadBtn.disabled = false;

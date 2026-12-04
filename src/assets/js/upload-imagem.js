@@ -1,3 +1,5 @@
+// nome e mime derivados sempre de blob.type, nunca do arquivo original
+
 const HARD_MAX_RAW_BYTES = 40 * 1024 * 1024;
 const TARGET_MAX_BYTES = 720 * 1024;
 const HIGH_RES_MP_THRESHOLD = 24_000_000;
@@ -5,8 +7,24 @@ const HIGH_RES_MAX_EDGE = 2400;
 const DIMENSION_STEPS = [1600, 1440, 1280, 1120, 960, 800, 720, 640];
 const QUALITY_STEPS = [0.82, 0.75, 0.68, 0.60, 0.52, 0.45];
 const JPEG_FALLBACK_QUALITY = 0.85;
+const ALLOWED_UPLOAD_MIMES = new Set(['image/webp', 'image/jpeg', 'image/png']);
 const UNSUPPORTED_MSG =
   'Esse arquivo não é uma imagem que o navegador consegue abrir. Converta para JPG ou PNG e tente de novo.';
+
+function mimeToExtension(mimeType) {
+  switch (mimeType) {
+    case 'image/webp':
+      return 'webp';
+    case 'image/jpeg':
+      return 'jpg';
+    case 'image/png':
+      return 'png';
+    case 'image/avif':
+      return 'avif';
+    default:
+      return null;
+  }
+}
 
 async function sniffIsHeic(file) {
   const mime = String(file.type || '').toLowerCase();
@@ -70,7 +88,7 @@ async function decodeBitmapPaths(blob) {
       try {
         return await createImageBitmap(blob);
       } catch {
-        // Fallback to <img> element below
+        // Segue para decodificacao por <img>
       }
     }
   }
@@ -127,7 +145,7 @@ async function decodeWithHighResPrecheck(sourceBlob, originalFile) {
         srcWidth = drawable.width;
         srcHeight = drawable.height;
       } catch {
-        // Keep original decoded drawable if browser does not support bitmap resize options
+        // Mantem drawable original se resizeWidth nao for suportado
       }
     }
   }
@@ -149,6 +167,22 @@ function canvasToBlob(canvas, mimeType, quality) {
   });
 }
 
+async function encodeWhiteBackedJpeg(drawable, targetWidth, targetHeight) {
+  const jpegCanvas = document.createElement('canvas');
+  jpegCanvas.width = targetWidth;
+  jpegCanvas.height = targetHeight;
+  const jpegCtx = jpegCanvas.getContext('2d');
+  if (!jpegCtx) return null;
+
+  jpegCtx.fillStyle = '#FFFFFF';
+  jpegCtx.fillRect(0, 0, targetWidth, targetHeight);
+  jpegCtx.drawImage(drawable, 0, 0, targetWidth, targetHeight);
+
+  const blob = await canvasToBlob(jpegCanvas, 'image/jpeg', JPEG_FALLBACK_QUALITY);
+  if (!blob || !blob.size || blob.type !== 'image/jpeg') return null;
+  return blob;
+}
+
 function buildDimensionCandidates(longest) {
   const list = [];
   for (const edge of DIMENSION_STEPS) {
@@ -158,25 +192,31 @@ function buildDimensionCandidates(longest) {
   return list.length ? list : [longest];
 }
 
-function buildResultMeta(blob, width, height, qualityUsed) {
-  const isWebp = blob.type === 'image/webp';
+function buildCoherentResult(rawBlob, width, height, qualityUsed) {
+  const mime = rawBlob && rawBlob.type ? rawBlob.type : '';
+  if (!ALLOWED_UPLOAD_MIMES.has(mime)) return null;
+
+  const ext = mimeToExtension(mime);
+  if (!ext) return null;
+
+  const fileName = `foto.${ext}`;
+  const typedFile = new File([rawBlob], fileName, { type: mime });
   return {
-    blob,
+    blob: typedFile,
+    fileName,
+    mime,
+    ext,
     width,
     height,
-    sizeBytes: blob.size,
-    sizeKb: Number((blob.size / 1024).toFixed(1)),
-    qualityUsed: Math.round(qualityUsed * 100),
-    mimeType: isWebp ? 'image/webp' : 'image/jpeg',
-    format: isWebp ? 'WebP' : 'JPEG',
-    extension: isWebp ? 'webp' : 'jpg',
-    fileName: isWebp ? 'photo.webp' : 'photo.jpg'
+    sizeBytes: typedFile.size,
+    sizeKb: Number((typedFile.size / 1024).toFixed(1)),
+    qualityUsed: Math.round(qualityUsed * 100)
   };
 }
 
 /**
- * Converte qualquer imagem suportada pelo navegador (incluindo HEIC/HEIF)
- * para WebP (ou JPEG como fallback garantido) reduzindo dimensao e qualidade ate caber em 720 KB.
+ * Converte qualquer imagem que o navegador consiga abrir para WebP ou JPEG
+ * derivando sempre o nome e o MIME diretamente de blob.type.
  */
 export async function processarImagemParaEnvio(file) {
   if (!file) {
@@ -216,22 +256,31 @@ export async function processarImagemParaEnvio(file) {
 
       let jpegTriedForEdge = false;
       for (const q of QUALITY_STEPS) {
-        const webpBlob = await canvasToBlob(canvas, 'image/webp', q);
-        if (webpBlob && webpBlob.type === 'image/webp' && webpBlob.size > 0) {
-          const meta = buildResultMeta(webpBlob, targetWidth, targetHeight, q);
-          if (!smallest || meta.blob.size < smallest.blob.size) smallest = meta;
-          if (meta.blob.size <= TARGET_MAX_BYTES) return meta;
-        } else if (!jpegTriedForEdge) {
+        let candidateBlob = await canvasToBlob(canvas, 'image/webp', q);
+        let qualityUsed = q;
+
+        if (!candidateBlob || candidateBlob.type !== 'image/webp') {
+          if (jpegTriedForEdge) continue;
           jpegTriedForEdge = true;
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, targetWidth, targetHeight);
-          ctx.drawImage(drawable, 0, 0, targetWidth, targetHeight);
-          const jpegBlob = await canvasToBlob(canvas, 'image/jpeg', JPEG_FALLBACK_QUALITY);
-          if (jpegBlob && jpegBlob.size > 0) {
-            const meta = buildResultMeta(jpegBlob, targetWidth, targetHeight, JPEG_FALLBACK_QUALITY);
-            if (!smallest || meta.blob.size < smallest.blob.size) smallest = meta;
-            if (meta.blob.size <= TARGET_MAX_BYTES) return meta;
-          }
+          candidateBlob = await encodeWhiteBackedJpeg(drawable, targetWidth, targetHeight);
+          qualityUsed = JPEG_FALLBACK_QUALITY;
+        }
+
+        if (!candidateBlob || !ALLOWED_UPLOAD_MIMES.has(candidateBlob.type)) {
+          if (jpegTriedForEdge) continue;
+          jpegTriedForEdge = true;
+          candidateBlob = await encodeWhiteBackedJpeg(drawable, targetWidth, targetHeight);
+          qualityUsed = JPEG_FALLBACK_QUALITY;
+        }
+
+        const coherent = buildCoherentResult(candidateBlob, targetWidth, targetHeight, qualityUsed);
+        if (!coherent) continue;
+
+        if (!smallest || coherent.blob.size < smallest.blob.size) {
+          smallest = coherent;
+        }
+        if (coherent.blob.size <= TARGET_MAX_BYTES) {
+          return coherent;
         }
       }
     }
