@@ -1,4 +1,4 @@
-import { processImageToWebp } from './imageProcessor.js';
+import { processarImagemParaEnvio } from './assets/js/upload-imagem.js';
 
 const DEFAULT_SIZES = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'U'];
 
@@ -798,18 +798,18 @@ els.photoUploadForm.addEventListener('submit', async (e) => {
   }
 
   els.photoUploadBtn.disabled = true;
-  els.photoUploadBtn.textContent = 'Convertendo para WebP...';
+  els.photoUploadBtn.textContent = 'Convertendo foto...';
 
   try {
-    const processed = await processImageToWebp(file);
+    const processed = await processarImagemParaEnvio(file);
     const form = new FormData();
     form.append('productId', productId);
     form.append('altText', altText);
-    form.append('file', processed.blob, 'photo.webp');
+    form.append('file', processed.blob, processed.fileName);
 
     const result = await apiFetch('/api/admin/photos', { method: 'POST', body: form });
     els.photoUploadFeedback.className = 'form-alert is-ok';
-    els.photoUploadFeedback.textContent = `Foto salva em WebP: ${result.photo.sizeKb} KB (${result.photo.width}×${result.photo.height} px, qualidade ${processed.qualityUsed}%).`;
+    els.photoUploadFeedback.textContent = `${result.photo.width} × ${result.photo.height} · ${result.photo.sizeKb} KB · ${processed.format}`;
     els.photoUploadFeedback.hidden = false;
     els.photoFileInput.value = '';
     els.photoAltInput.value = '';
